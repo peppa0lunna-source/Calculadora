@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4f46e5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="description" content="Professor — calculadora de datas e horas: idade, diferença entre datas, dias úteis, contagem regressiva e muito mais.">
+<title>Professor — Calculadora de datas e horas</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%234f46e5' d='M12 2 1 7.5 12 13 23 7.5 12 2Z'/%3E%3Cpath fill='%234f46e5' d='M5 10.5V15c0 1.7 3.1 3 7 3s7-1.3 7-3v-4.5l-7 3.2-7-3.2Z' opacity='.55'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f5fb; --surface:#ffffff; --surface2:#eef1f9; --text:#161a26; --muted:#5b6272;
+  --line:#e2e6f0; --primary:#4f46e5; --on-primary:#ffffff; --primary-soft:#e8e7fb; --accent:#f97316;
+  --radius:18px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{
+  font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  background:linear-gradient(160deg,#e9edf7 0%,#f5f2fb 55%,#eef4f6 100%);
+  color:var(--text);
+  -webkit-font-smoothing:antialiased;
+}
+.app{max-width:430px;margin:0 auto;min-height:100dvh;background:var(--bg);position:relative;box-shadow:0 0 40px rgba(30,35,60,.12)}
+/* ---------- top bar ---------- */
+.topbar{position:sticky;top:0;z-index:15;display:flex;align-items:center;gap:10px;padding:12px 14px;background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.back{width:36px;height:36px;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:12px;font-size:16px;cursor:pointer;flex:none}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.brand svg{flex:none}
+.brand-name{font-weight:800;font-size:17px;letter-spacing:.2px;line-height:1.1}
+.brand-sub{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clock{font-size:13px;font-weight:700;color:var(--primary);background:var(--primary-soft);padding:6px 10px;border-radius:10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* ---------- layout ---------- */
+main{padding:16px 14px 110px}
+.view{display:none;animation:fade .18s ease}
+.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.view-title{font-size:21px;font-weight:800;margin:4px 2px 14px}
+.sec-title{font-size:14px;font-weight:700;color:var(--muted);margin:20px 4px 10px;text-transform:uppercase;letter-spacing:.6px}
+/* ---------- cards ---------- */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px;box-shadow:0 6px 18px rgba(25,30,60,.06)}
+.card.result{border-color:color-mix(in srgb,var(--primary) 35%,var(--line));background:color-mix(in srgb,var(--primary-soft) 55%,var(--surface))}
+/* ---------- form ---------- */
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:6px}
+input,select{width:100%;padding:12px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font:inherit;font-size:15px;outline:none}
+input:focus,select:focus{border-color:var(--primary)}
+.time-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.check{display:flex;gap:9px;align-items:center;font-size:13.5px;color:var(--text);margin:6px 0 12px;cursor:pointer}
+.check input{width:18px;height:18px;accent-color:var(--primary)}
+.btn{width:100%;padding:13px;border:none;border-radius:14px;background:var(--primary);color:var(--on-primary);font:inherit;font-weight:700;font-size:15px;cursor:pointer;margin-top:4px}
+.btn.ghost{background:var(--surface2);color:var(--text)}
+.btn.small{width:auto;padding:9px 14px;font-size:13px;border-radius:11px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.seg button{padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);color:var(--muted);font:inherit;font-weight:700;cursor:pointer;font-size:15px}
+.seg button.on{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+/* ---------- results ---------- */
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 8px;text-align:center}
+.stat .num{font-size:22px;font-weight:800;color:var(--primary);font-variant-numeric:tabular-nums}
+.stat .lbl{font-size:11.5px;color:var(--muted);margin-top:2px}
+.mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.mini{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mini .k{font-size:12.5px;color:var(--muted)}
+.mini .v{font-weight:700;font-size:14px;text-align:right;font-variant-numeric:tabular-nums}
+.weekday-big{font-size:24px;font-weight:800;text-align:center;color:var(--primary);text-transform:capitalize;margin:6px 0 4px}
+.result-date{text-align:center;color:var(--muted);font-size:13.5px;margin-bottom:12px}
+.note{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:10px}
+.copyline{display:flex;justify-content:flex-end;margin-top:10px}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;font-size:13px;font-weight:700;background:var(--primary-soft);color:var(--primary)}
+.badge.no{background:var(--surface2);color:var(--muted)}
+.center{text-align:center}
+/* ---------- home ---------- */
+.hero{background:linear-gradient(135deg,var(--primary) 0%,color-mix(in srgb,var(--primary) 60%,#7c3aed) 100%);color:var(--on-primary);border:none}
+.hero-date{font-size:14px;opacity:.85;font-weight:600}
+.hero-time{font-size:34px;font-weight:800;letter-spacing:.5px;margin:2px 0 8px;font-variant-numeric:tabular-nums}
+.hero-tag{font-size:13px;line-height:1.5;opacity:.92}
+.tool-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.tool{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:15px 13px;cursor:pointer;display:flex;flex-direction:column;gap:7px;text-align:left;color:var(--text);font:inherit}
+.tool:active{transform:scale(.98)}
+/* ---------- affiliate banner ---------- */
+.ad-banner{display:flex;align-items:center;gap:12px;text-decoration:none;background:linear-gradient(120deg,#ffe600 0%,#ffd21f 55%,#3483fa 170%);border-radius:18px;padding:14px 16px;margin-bottom:8px;color:#1d1d1d;box-shadow:0 8px 20px rgba(40,50,90,.16)}
+.ad-banner:active{transform:scale(.985)}
+.ad-ic{font-size:28px;flex:none}
+.ad-txt{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.ad-title{font-weight:800;font-size:15px}
+.ad-sub{font-size:12px;line-height:1.35;color:#3a3a3a}
+.ad-cta{flex:none;background:#3483fa;color:#fff;font-weight:700;font-size:13px;padding:9px 14px;border-radius:999px;white-space:nowrap}
+.ad-disclosure{font-size:11px;color:var(--muted);margin:2px 4px 16px;opacity:.85;line-height:1.4}
+.tool-ic{font-size:26px}
+.tool-name{font-weight:700;font-size:13.5px;line-height:1.3}
+.tool-desc{font-size:11.5px;color:var(--muted);line-height:1.4}
+.tip-card{font-size:12.5px;color:var(--muted);line-height:1.6}
+/* ---------- themes ---------- */
+.theme-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.swatch{border:1px solid var(--line);background:var(--surface);border-radius:15px;padding:10px;cursor:pointer;text-align:center}
+.swatch.on{outline:2px solid var(--primary);outline-offset:2px}
+.swatch .prev{height:46px;border-radius:10px;margin-bottom:8px;position:relative;overflow:hidden}
+.swatch .prev .p{position:absolute;left:8px;top:8px;width:22px;height:22px;border-radius:7px}
+.swatch .prev .b{position:absolute;right:8px;bottom:8px;width:16px;height:16px;border-radius:6px}
+.swatch .tname{font-size:11.5px;font-weight:600}
+/* ---------- bottom nav ---------- */
+.tabbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:var(--surface);border-top:1px solid var(--line);display:flex;z-index:20;padding:6px 8px calc(8px + env(safe-area-inset-bottom))}
+.tabbar button{flex:1;border:none;background:transparent;color:var(--muted);font:inherit;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;cursor:pointer;border-radius:12px}
+.tabbar button .ic{font-size:20px}
+.tabbar button.active{color:var(--primary)}
+/* ---------- misc ---------- */
+.month-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.month-item{background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:9px 11px;display:flex;justify-content:space-between;font-size:12.5px}
+.month-item.cur{border-color:var(--primary);background:var(--primary-soft);font-weight:600}
+.month-item .md{color:var(--muted)}
+.breakdown{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:10px}
+.bd{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 2px;text-align:center}
+.bd .d{font-size:10.5px;color:var(--muted)}
+.bd .n{font-weight:700;font-size:13px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:30}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.live-clock{font-size:26px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;margin:6px 0}
+</style>
+</head>
+<body>
+<noscript><div style="padding:24px;font-family:sans-serif">Este aplicativo precisa do JavaScript habilitado no navegador para funcionar.</div></noscript>
+<div class="app">
+  <header class="topbar">
+    <button class="back" data-action="back" aria-label="Voltar">←</button>
+    <div class="brand">
+      <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+        <path d="M12 2 1 7.5 12 13 23 7.5 12 2Z" fill="var(--primary)"/>
+        <path d="M5 10.6V15c0 1.7 3.1 3 7 3s7-1.3 7-3v-4.4l-7 3.15-7-3.15Z" fill="var(--primary)" opacity=".55"/>
+      </svg>
+      <div>
+        <div class="brand-name">Professor</div>
+        <div class="brand-sub">Calculadora de datas e horas</div>
+      </div>
+    </div>
+    <div class="clock" id="hdrClock">--:--</div>
+  </header>
+
+  <main>
+    <!-- ================= HOME ================= -->
+    <section class="view active" id="view-home">
+      <div class="hero card">
+        <div class="hero-date" id="homeDate">—</div>
+        <div class="hero-time" id="homeTime">--:--:--</div>
+        <p class="hero-tag">Ferramentas rápidas para datas, idades, prazos e horários. Tudo calculado no seu navegador, sem cadastro e sem internet depois do primeiro carregamento.</p>
+      </div>
+      <a class="ad-banner" href="https://meli.la/1HBp6mD" target="_blank" rel="noopener noreferrer">
+        <span class="ad-ic">🛒</span>
+        <span class="ad-txt">
+          <span class="ad-title">Ofertas do Mercado Livre</span>
+          <span class="ad-sub">Promoções, cupons e mais pelo nosso link de parceiro</span>
+        </span>
+        <span class="ad-cta">Ver ofertas</span>
+      </a>
+      <p class="ad-disclosure">Link de afiliado: ao comprar por aqui, podemos receber uma comissão sem custo extra para você.</p>
+      <h2 class="sec-title">Ferramentas</h2>
+      <div class="tool-grid">
+        <button class="tool" data-go="#/entre-datas"><span class="tool-ic">📅</span><span class="tool-name">Datas entre duas datas</span><span class="tool-desc">Anos, meses, dias e horas entre dois marcos</span></button>
+        <button class="tool" data-go="#/idade"><span class="tool-ic">🎂</span><span class="tool-name">Calculadora de idade</span><span class="tool-desc">Anos, meses e dias até hoje ou até outra data</span></button>
+        <button class="tool" data-go="#/ajustar"><span class="tool-ic">➕</span><span class="tool-name">Somar ou subtrair datas</span><span class="tool-desc">Avance ou recue anos, meses, dias e horas</span></button>
+        <button class="tool" data-go="#/semana"><span class="tool-ic">📆</span><span class="tool-name">Dia da semana</span><span class="tool-desc">Descubra em qual dia cai qualquer data</span></button>
+        <button class="tool" data-go="#/bissexto"><span class="tool-ic">🔢</span><span class="tool-name">Ano bissexto</span><span class="tool-desc">365 ou 366 dias? Veja mês a mês</span></button>
+        <button class="tool" data-go="#/uteis"><span class="tool-ic">💼</span><span class="tool-name">Dias úteis</span><span class="tool-desc">Segundas a sextas entre dois períodos</span></button>
+        <button class="tool" data-go="#/contagem"><span class="tool-ic">⏳</span><span class="tool-name">Contagem regressiva</span><span class="tool-desc">Dias, horas, minutos e segundos ao vivo</span></button>
+        <button class="tool" data-go="#/config"><span class="tool-ic">🌐</span><span class="tool-name">Fuso e ajustes</span><span class="tool-desc">Horário do aparelho, formato e preferências</span></button>
+      </div>
+      <div class="card tip-card" style="margin-top:14px">
+        <strong>Dica:</strong> use “Somar ou subtrair datas” para vencimentos de contas, prazos de entrega e planejamento de feriados. Os temas mudam toda a aparência do aplicativo.
+      </div>
+    </section>
+
+    <!-- ================= ENTRE DATAS ================= -->
+    <section class="view" id="view-entre-datas">
+      <h1 class="view-title">Datas entre duas datas</h1>
+      <div class="card">
+        <div class="row2">
+          <div class="field"><label>Data inicial</label><input type="date" id="edA"></div>
+          <div class="field"><label>Data final</label><input type="date" id="edB"></div>
+        </div>
+        <label class="check"><input type="checkbox" id="edTimeToggle"><span>Incluir horário (calcular horas, minutos e segundos)</span></label>
+        <div class="time-row" id="edTimeRow" hidden>
+          <input type="time" id="edTa" value="09:00">
+          <input type="time" id="edTb" value="18:30">
+        </div>
+        <button class="btn" data-action="calc-ed">Calcular diferença</button>
+      </div>
+      <div class="card result" id="edResult" hidden></div>
+    </section>
+
+    <!-- ================= IDADE ================= -->
+    <section class="view" id="view-idade">
+      <h1 class="view-title">Calculadora de idade</h1>
+      <div class="card">
+        <div class="field"><label>Data de nascimento</label><input type="date" id="idNasc"></div>
+        <div class="field"><label>Calcular até (padrão: hoje)</label><input type="date" id="idRef"></div>
+        <button class="btn" data-action="calc-id">Calcular idade</button>
+      </div>
+      <div class="card result" id="idResult" hidden></div>
+    </section>
+
+    <!-- ================= AJUSTAR ================= -->
+    <section class="view" id="view-ajustar">
+      <h1 class="view-title">Somar ou subtrair de uma data</h1>
+      <div class="card">
+        <div class="field"><label>Data base</label><input type="date" id="ajBase"></div>
+        <div class="seg" id="ajSeg">
+          <button type="button" class="on" data-action="set-sign" data-val="+">＋ Somar</button>
+          <button type="button" data-action="set-sign" data-val="−">− Subtrair</button>
+        </div>
+        <div class="row2">
+          <div class="field"><label>Quantidade</label><input type="number" id="ajNum" min="0" value="30"></div>
+          <div class="field"><label>Unidade</label>
+            <select id="ajUnit">
+              <option value="dia">Dias</option>
+              <option value="semana">Semanas</option>
+              <option value="mes">Meses</option>
+              <option value="ano">Anos</option>
+              <option value="hora">Horas</option>
+              <option value="minuto">Minutos</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn" data-action="calc-aj">Calcular nova data</button>
+      </div>
+      <div class="card result" id="ajResult" hidden></div>
+    </section>
+
+    <!-- ================= DIA DA SEMANA ================= -->
+    <section class="view" id="view-semana">
+      <h1 class="view-title">Dia da semana de uma data</h1>
+      <div class="card">
+        <div class="field"><label>Escolha uma data</label><input type="date" id="sdDate"></div>
+        <button class="btn" data-action="calc-sd">Ver dia da semana</button>
+      </div>
+      <div class="card result" id="sdResult" hidden></div>
+    </section>
+
+    <!-- ================= BISSEXTO ================= -->
+    <section class="view" id="view-bissexto">
+      <h1 class="view-title">Ano bissexto</h1>
+      <div class="card">
+        <div class="field"><label>Ano</label><input type="number" id="byYear" min="1" step="1"></div>
+        <button class="btn" data-action="calc-by">Verificar ano</button>
+      </div>
+      <div class="card result" id="byResult" hidden></div>
+    </section>
+
+    <!-- ================= DIAS ÚTEIS ================= -->
+    <section class="view" id="view-uteis">
+      <h1 class="view-title">Dias úteis entre datas</h1>
+      <div class="card">
+        <div class="row2">
+          <div class="field"><label>Data inicial</label><input type="date" id="wdA"></div>
+          <div class="field"><label>Data final</label><input type="date" id="wdB"></div>
+        </div>
+        <label class="check"><input type="checkbox" id="wdInclude" checked><span>Incluir a data final na contagem</span></label>
+        <button class="btn" data-action="calc-wd">Calcular dias úteis</button>
+        <p class="note">A conta considera apenas segunda a sexta-feira. Feriados nacionais, estaduais e municipais não são incluídos.</p>
+      </div>
+      <div class="card result" id="wdResult" hidden></div>
+    </section>
+
+    <!-- ================= CONTAGEM ================= -->
+    <section class="view" id="view-contagem">
+      <h1 class="view-title">Contagem regressiva</h1>
+      <div class="card">
+        <div class="field"><label>Data e hora do evento</label><input type="datetime-local" id="ctTarget"></div>
+        <div class="row2">
+          <button class="btn ghost small" data-action="ct-preset" data-p="ny">Próximo Ano Novo</button>
+          <button class="btn ghost small" data-action="ct-preset" data-p="xmas">Natal</button>
+        </div>
+        <div class="row2" style="margin-top:8px">
+          <button class="btn ghost small" data-action="ct-preset" data-p="30d">Daqui a 30 dias</button>
+          <button class="btn ghost small" data-action="ct-preset" data-p="tomorrow">Amanhã agora</button>
+        </div>
+      </div>
+      <div class="card result" id="ctResult" hidden></div>
+    </section>
+
+    <!-- ================= TEMAS ================= -->
+    <section class="view" id="view-temas">
+      <h1 class="view-title">Temas</h1>
+      <p class="note" style="margin:0 2px 12px">Toque em uma cor para aplicar. São 6 temas claros e 6 temas escuros; a escolha fica salva neste aparelho.</p>
+      <div class="theme-grid" id="themeGrid"></div>
+    </section>
+
+    <!-- ================= CONFIG ================= -->
+    <section class="view" id="view-config">
+      <h1 class="view-title">Ajustes</h1>
+      <div class="card">
+        <div class="field"><label>Fuso horário do aparelho</label>
+          <div class="mini"><span class="k" id="tzName">—</span><span class="v" id="tzOff">—</span></div>
+          <div class="live-clock" id="cfgClock">--:--:--</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="field"><label>Formato de data</label>
+          <select id="cfgFmt">
+            <option value="ddmmyyyy">DD/MM/AAAA (Brasil)</option>
+            <option value="mmddyyyy">MM/DD/YYYY (EUA)</option>
+            <option value="iso">AAAA-MM-DD (ISO)</option>
+          </select>
+        </div>
+        <div class="field"><label>Primeiro dia da semana</label>
+          <select id="cfgDow">
+            <option value="0">Domingo</option>
+            <option value="1">Segunda-feira</option>
+          </select>
+        </div>
+        <button class="btn ghost" data-action="reset-prefs">Limpar preferências salvas</button>
+      </div>
+      <div class="card tip-card">
+        <strong>Sobre o Professor</strong><br>
+        Versão 1.0.0 · Ferramenta de datas e horas.<br>
+        Nenhuma informação é coletada ou enviada: todos os cálculos acontecem localmente no navegador deste aparelho.
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button data-go="#/" data-tab><span class="ic">🏠</span><span>Início</span></button>
+    <button data-go="#/temas" data-tab><span class="ic">🎨</span><span>Temas</span></button>
+    <button data-go="#/config" data-tab><span class="ic">⚙️</span><span>Ajustes</span></button>
+  </nav>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ======================= estado ======================= */
+const state = { theme:'azul', fmt:'ddmmyyyy', dow:0 };
+try{
+  const s = JSON.parse(localStorage.getItem('prof.prefs')||'{}');
+  Object.assign(state, s);
+}catch(e){}
+function savePrefs(){ try{ localStorage.setItem('prof.prefs', JSON.stringify(state)); }catch(e){} }
+window.addEventListener('error',function(ev){
+  var b=document.createElement('div');
+  b.style.cssText='position:fixed;left:10px;right:10px;bottom:92px;z-index:50;background:#b91c1c;color:#fff;padding:10px 14px;border-radius:12px;font:13px sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.25)';
+  b.textContent='Erro no aplicativo: '+(ev.message||'erro inesperado');
+  document.body.appendChild(b);
+});
+
+/* ======================= temas ======================= */
+const THEMES = [
+ {id:'azul',name:'Azul Sereno',mode:'light',vars:{'--bg':'#f3f5fb','--surface':'#ffffff','--surface2':'#eef1f9','--text':'#161a26','--muted':'#5b6272','--line':'#e2e6f0','--primary':'#4f46e5','--on-primary':'#ffffff','--primary-soft':'#e8e7fb','--accent':'#f97316'}},
+ {id:'verde',name:'Verde Natural',mode:'light',vars:{'--bg':'#f2f8f4','--surface':'#ffffff','--surface2':'#e9f4ec','--text':'#12241b','--muted':'#55705f','--line':'#dcebe1','--primary':'#059669','--on-primary':'#ffffff','--primary-soft':'#e3f5ec','--accent':'#f59e0b'}},
+ {id:'laranja',name:'Pôr do Sol',mode:'light',vars:{'--bg':'#fff7f2','--surface':'#ffffff','--surface2':'#fdeee4','--text':'#2a1810','--muted':'#7a5a48','--line':'#f6e2d4','--primary':'#ea580c','--on-primary':'#ffffff','--primary-soft':'#ffece0','--accent':'#db2777'}},
+ {id:'rosa',name:'Rosa Doce',mode:'light',vars:{'--bg':'#fdf3f8','--surface':'#ffffff','--surface2':'#fbe5ef','--text':'#2b1220','--muted':'#82556b','--line':'#f6d6e5','--primary':'#db2777','--on-primary':'#ffffff','--primary-soft':'#fde7f1','--accent':'#4f46e5'}},
+ {id:'roxo',name:'Lavanda',mode:'light',vars:{'--bg':'#f7f4ff','--surface':'#ffffff','--surface2':'#eee8fb','--text':'#1e1530','--muted':'#66598a','--line':'#e3d9f8','--primary':'#7c3aed','--on-primary':'#ffffff','--primary-soft':'#efe7fd','--accent':'#f97316'}},
+ {id:'ciano',name:'Água-marinha',mode:'light',vars:{'--bg':'#f0fafc','--surface':'#ffffff','--surface2':'#e2f3f7','--text':'#0f2429','--muted':'#4f727a','--line':'#d3e9ee','--primary':'#0891b2','--on-primary':'#ffffff','--primary-soft':'#ddf4f9','--accent':'#ea580c'}},
+ {id:'noite',name:'Noite Índigo',mode:'dark',vars:{'--bg':'#0f1424','--surface':'#1a2138','--surface2':'#232b47','--text':'#e9ecf6','--muted':'#9aa3bd','--line':'#2c3554','--primary':'#6366f1','--on-primary':'#ffffff','--primary-soft':'#2b3160','--accent':'#fbbf24'}},
+ {id:'carvao',name:'Carvão Azul',mode:'dark',vars:{'--bg':'#12141a','--surface':'#1d2029','--surface2':'#272b36','--text':'#eceef3','--muted':'#9aa0ae','--line':'#2e3340','--primary':'#38bdf8','--on-primary':'#062638','--primary-soft':'#16344a','--accent':'#fb923c'}},
+ {id:'floresta',name:'Floresta Noturna',mode:'dark',vars:{'--bg':'#0d1712','--surface':'#16261d','--surface2':'#1e3327','--text':'#e6f2ea','--muted':'#8fae9c','--line':'#274032','--primary':'#34d399','--on-primary':'#06281a','--primary-soft':'#173a2a','--accent':'#fbbf24'}},
+ {id:'vinho',name:'Vinho Noturno',mode:'dark',vars:{'--bg':'#181016','--surface':'#261822','--surface2':'#33212d','--text':'#f3e9ee','--muted':'#b393a3','--line':'#3d2836','--primary':'#fb7185','--on-primary':'#3a0a14','--primary-soft':'#44202c','--accent':'#fbbf24'}},
+ {id:'indigo',name:'Índigo Profundo',mode:'dark',vars:{'--bg':'#0e1128','--surface':'#181c3d','--surface2':'#222754','--text':'#e9ebfb','--muted':'#98a0c8','--line':'#2c3160','--primary':'#818cf8','--on-primary':'#171a45','--primary-soft':'#2a2f66','--accent':'#f472b6'}},
+ {id:'lilas',name:'Lilás Noturno',mode:'dark',vars:{'--bg':'#141022','--surface':'#211a38','--surface2':'#2d244a','--text':'#efeafb','--muted':'#a89cc6','--line':'#382e5c','--primary':'#c084fc','--on-primary':'#2e1065','--primary-soft':'#3c2c63','--accent':'#fbbf24'}}
+];
+function applyTheme(id){
+  const t = THEMES.find(x=>x.id===id) || THEMES[0];
+  const r = document.documentElement;
+  Object.entries(t.vars).forEach(([k,v])=>r.style.setProperty(k,v));
+  r.style.colorScheme = t.mode;
+  state.theme = t.id; savePrefs();
+}
+
+/* ======================= helpers de data ======================= */
+const WD = new Intl.DateTimeFormat('pt-BR',{weekday:'long'});
+const MON = new Intl.DateTimeFormat('pt-BR',{month:'long'});
+const MON_SHORT = new Intl.DateTimeFormat('pt-BR',{month:'short'});
+const FULL = new Intl.DateTimeFormat('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const $ = s=>document.querySelector(s);
+const cap = s => s.charAt(0).toUpperCase()+s.slice(1);
+function today(){ const d=new Date(); d.setHours(0,0,0,0); return d; }
+function toInput(d){ const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),dd=String(d.getDate()).padStart(2,'0'); return `${y}-${m}-${dd}`; }
+function pdate(v){ if(!v) return null; const p=v.split('-').map(Number); if(p.length!==3||p.some(isNaN)) return null; return new Date(p[0],p[1]-1,p[2]); }
+function pdt(v){ if(!v) return null; const d=new Date(v); return isNaN(d.getTime())?null:d; }
+function fmtD(d){
+  if(!d) return '—';
+  const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), dd=String(d.getDate()).padStart(2,'0');
+  if(state.fmt==='mmddyyyy') return `${m}/${dd}/${y}`;
+  if(state.fmt==='iso') return `${y}-${m}-${dd}`;
+  return `${dd}/${m}/${y}`;
+}
+function startOf(d){ const x=new Date(d); x.setHours(0,0,0,0); return x; }
+function diffYMD(a,b){ // b >= a
+  let y=b.getFullYear()-a.getFullYear(), m=b.getMonth()-a.getMonth(), d=b.getDate()-a.getDate();
+  if(d<0){ m--; d += new Date(b.getFullYear(),b.getMonth(),0).getDate(); }
+  if(m<0){ y--; m+=12; }
+  return {y,m,d};
+}
+function totalDays(a,b){ return Math.round((startOf(b)-startOf(a))/86400000); }
+function shiftDate(d,unit,n){
+  const r=new Date(d);
+  if(unit==='ano') r.setFullYear(r.getFullYear()+n);
+  else if(unit==='mes'){
+    const dim=new Date(r.getFullYear(),r.getMonth()+n+1,0).getDate();
+    r.setDate(Math.min(r.getDate(),dim)); r.setMonth(r.getMonth()+n);
+  }
+  else if(unit==='semana') r.setDate(r.getDate()+7*n);
+  else if(unit==='dia') r.setDate(r.getDate()+n);
+  else if(unit==='hora') r.setHours(r.getHours()+n);
+  else if(unit==='minuto') r.setMinutes(r.getMinutes()+n);
+  return r;
+}
+function isoWeek(d){
+  const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));
+  const day=(t.getUTCDay()+6)%7; t.setUTCDate(t.getUTCDate()-day+3);
+  const first=new Date(Date.UTC(t.getUTCFullYear(),0,4));
+  const fd=(first.getUTCDay()+6)%7; first.setUTCDate(first.getUTCDate()-fd+3);
+  return 1+Math.round((t-first)/604800000);
+}
+function doy(d){ return Math.floor((startOf(d)-startOf(new Date(d.getFullYear(),0,1)))/86400000)+1; }
+function isLeap(y){ return (y%4===0 && y%100!==0) || y%400===0; }
+function combine(d,t){ const x=new Date(d); if(t){ const p=t.split(':').map(Number); x.setHours(p[0]||0,p[1]||0,0,0);} return x; }
+const COPY = {};
+function copyText(key){
+  const txt = COPY[key]; if(!txt) return;
+  const done=()=>toast('Resultado copiado!');
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(done).catch(done); }
+  else { const ta=document.createElement('textarea'); ta.value=txt; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');}catch(e){} ta.remove(); done(); }
+}
+let toastT=null;
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),1800); }
+
+/* ======================= timers ======================= */
+let tickHandles=[];
+function stopTicks(){ tickHandles.forEach(clearInterval); tickHandles=[]; }
+function every(fn,ms){ fn(); tickHandles.push(setInterval(fn,ms)); }
+function clockLine(d){ return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0'); }
+
+/* ======================= rotação (hash router) ======================= */
+const VIEWS = {
+  '#/':'home','#/entre-datas':'entre-datas','#/idade':'idade','#/ajustar':'ajustar','#/semana':'semana',
+  '#/bissexto':'bissexto','#/uteis':'uteis','#/contagem':'contagem','#/temas':'temas','#/config':'config'
+};
+const MOUNTS = {
+  home:()=>{ every(()=>{ const n=new Date(); $('#homeTime').textContent=clockLine(n);
+    $('#homeDate').textContent=cap(FULL.format(n)); },1000); },
+  'entre-datas':renderED, idade:renderIdade, ajustar:renderAjustar, semana:renderSemana,
+  bissexto:renderBissexto, uteis:renderUteis, contagem:renderContagem, temas:renderTemas, config:renderConfig
+};
+function render(){
+  stopTicks();
+  const h=location.hash||'#/';
+  const id=VIEWS[h]||'home';
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+id));
+  document.querySelectorAll('.tabbar button').forEach(b=>b.classList.toggle('active',b.dataset.go===h));
+  document.querySelector('.back').style.visibility = (h==='#/') ? 'hidden':'visible';
+  const m=MOUNTS[id]; if(m) m();
+  window.scrollTo(0,0);
+}
+
+/* ======================= view: entre datas ======================= */
+function renderED(){
+  const a=pdate($('#edA').value), b=pdate($('#edB').value);
+  const box=$('#edResult');
+  if(!a||!b){ box.hidden=true; return; }
+  let s=a<=b?a:b, e=a<=b?b:a;
+  const useT=$('#edTimeToggle').checked;
+  const sa=useT?combine(s,$('#edTa').value):startOf(s);
+  const en=useT?combine(e,$('#edTb').value):startOf(e);
+  const ymd=diffYMD(startOf(s),startOf(e));
+  const days=totalDays(s,e), weeks=Math.floor(days/7);
+  let timeBlock='', timeStats='';
+  if(useT){
+    let ms=Math.abs(en-sa);
+    const h=Math.floor(ms/3600000), m=Math.floor(ms%3600000/60000), sec=Math.floor(ms%60000/1000);
+    timeStats=`<div class="mini-grid">
+      <div class="mini"><span class="k">Horas totais</span><span class="v">${h.toLocaleString('pt-BR')}</span></div>
+      <div class="mini"><span class="k">Minutos totais</span><span class="v">${(h*60+m).toLocaleString('pt-BR')}</span></div>
+      <div class="mini"><span class="k">Segundos totais</span><span class="v">${(h*3600+m*60+sec).toLocaleString('pt-BR')}</span></div>
+      <div class="mini"><span class="k">Exato no relógio</span><span class="v">${h}h ${m}m ${sec}s</span></div>
+    </div>`;
+  }
+  const wa=cap(WD.format(s)), wb=cap(WD.format(e));
+  box.hidden=false;
+  box.innerHTML=`
+    <div class="stat-grid">
+      <div class="stat"><div class="num">${ymd.y}</div><div class="lbl">anos</div></div>
+      <div class="stat"><div class="num">${ymd.m}</div><div class="lbl">meses</div></div>
+      <div class="stat"><div class="num">${ymd.d}</div><div class="lbl">dias</div></div>
+    </div>
+    <div class="mini-grid">
+      <div class="mini"><span class="k">Total de dias</span><span class="v">${days.toLocaleString('pt-BR')}</span></div>
+      <div class="mini"><span class="k">Total de semanas</span><span class="v">${weeks.toLocaleString('pt-BR')} sem</span></div>
+    </div>
+    ${timeStats}
+    <p class="note">De <b>${fmtD(s)}</b> (${wa}) até <b>${fmtD(e)}</b> (${wb}).</p>
+    <div class="copyline"><button class="btn ghost small" data-action="copy" data-copy="ed">Copiar resumo</button></div>`;
+  COPY.ed = `Diferença entre ${fmtD(s)} e ${fmtD(e)}: ${ymd.y} anos, ${ymd.m} meses e ${ymd.d} dias (${days.toLocaleString('pt-BR')} dias, ${weeks} semanas).`;
+}
+
+/* ======================= view: idade ======================= */
+function renderIdade(){
+  const b=pdate($('#idNasc').value), ref=pdate($('#idRef').value)||today();
+  const box=$('#idResult');
+  if(!b){ box.hidden=true; return; }
+  const older=b<=ref?b:ref, newer=b<=ref?ref:b;
+  const ymd=diffYMD(older,newer);
+  const days=totalDays(older,newer), weeks=Math.floor(days/7), hours=days*24;
+  let warn='';
+  if(b>ref) warn='<p class="note">⚠️ A data de nascimento é posterior à data de referência; os valores mostram o intervalo entre as duas.</p>';
+  // próximo aniversário
+  const now=new Date();
+  let nb=new Date(now.getFullYear(), b.getMonth(), b.getDate());
+  if(nb<=now) nb=new Date(now.getFullYear()+1, b.getMonth(), b.getDate());
+  const bdDays=Math.ceil((startOf(nb)-startOf(now))/86400000);
+  box.hidden=false;
+  box.innerHTML=`
+    <div class="stat-grid">
+      <div class="stat"><div class="num">${ymd.y}</div><div class="lbl">anos</div></div>
+      <div class="stat"><div class="num">${ymd.m}</div><div class="lbl">meses</div></div>
+      <div class="stat"><div class="num">${ymd.d}</div><div class="lbl">dias</div></div>
+    </div>
+    <div class="mini-grid">
+      <div class="mini"><span class="k">Total de dias vividos</span><span class="v">${days.toLocaleString('pt-BR')}</span></div>
+      <div class="mini"><span class="k">Total de semanas</span><span class="v">${weeks.toLocaleString('pt-BR')}</span></div>
+      <div class="mini"><span class="k">Total de horas</span><span class="v">${hours.toLocaleString('pt-BR')}</span></div>
+      <div class="mini"><span class="k">Próximo aniversário</span><span class="v">${fmtD(nb)}</span></div>
+    </div>
+    <p class="note">Faltam <b>${bdDays}</b> dias para o próximo aniversário (${cap(WD.format(nb))}).</p>
+    ${warn}
+    <div class="copyline"><button class="btn ghost small" data-action="copy" data-copy="idade">Copiar resumo</button></div>`;
+  COPY.idade=`Idade em ${fmtD(ref)}: ${ymd.y} anos, ${ymd.m} meses e ${ymd.d} dias (${days.toLocaleString('pt-BR')} dias no total). Próximo aniversário em ${fmtD(nb)} (${bdDays} dias).`;
+}
+
+/* ======================= view: ajustar ======================= */
+let adjSign='+';
+function renderAjustar(){
+  const base=pdate($('#ajBase').value)||today();
+  const n=parseInt($('#ajNum').value||'0',10);
+  const unit=$('#ajUnit').value;
+  const out=shiftDate(base,unit, adjSign==='+'?n:-n);
+  const unitName={dia:'dia(s)',semana:'semana(s)',mes:'mês(es)',ano:'ano(s)',hora:'hora(s)',minuto:'minuto(s)'}[unit];
+  const label= adjSign==='+'?`Somar ${n} ${unitName}`:`Subtrair ${n} ${unitName}`;
+  const box=$('#ajResult');
+  box.hidden=false;
+  box.innerHTML=`
+    <div class="weekday-big">${cap(WD.format(out))}</div>
+    <div class="result-date"><b>${fmtD(out)}</b></div>
+    <div class="mini-grid">
+      <div class="mini"><span class="k">Data base</span><span class="v">${fmtD(base)}</span></div>
+      <div class="mini"><span class="k">Operação</span><span class="v">${label}</span></div>
+    </div>
+    <p class="note">${fmtD(base)} ${adjSign==='+'?'+':'−'} ${n} ${unitName} = <b>${fmtD(out)}</b> (${cap(WD.format(out))}).</p>
+    <div class="copyline"><button class="btn ghost small" data-action="copy" data-copy="aj">Copiar resumo</button></div>`;
+  COPY.aj=`${label} de ${fmtD(base)} resulta em ${fmtD(out)} (${cap(WD.format(out))}).`;
+}
+
+/* ======================= view: dia da semana ======================= */
+function renderSemana(){
+  const d=pdate($('#sdDate').value); const box=$('#sdResult');
+  if(!d){ box.hidden=true; return; }
+  const wd=cap(WD.format(d));
+  const weekend=(d.getDay()===0||d.getDay()===6);
+  box.hidden=false;
+  box.innerHTML=`
+    <div class="weekday-big">${wd}</div>
+    <div class="result-date">${fmtD(d)}</div>
+    <div class="mini-grid">
+      <div class="mini"><span class="k">Dia do ano</span><span class="v">${doy(d)}º</span></div>
+      <div class="mini"><span class="k">Semana ISO</span><span class="v">${isoWeek(d)}ª</span></div>
+      <div class="mini"><span class="k">Mês</span><span class="v">${cap(MON.format(d))}</span></div>
+      <div class="mini"><span class="k">Tipo de dia</span><span class="v">${weekend?'Fim de semana':'Dia útil'}</span></div>
+    </div>
+    <div class="copyline"><button class="btn ghost small" data-action="copy" data-copy="sd">Copiar</button></div>`;
+  COPY.sd=`${fmtD(d)} cai em ${wd} (dia ${doy(d)} do ano, semana ISO ${isoWeek(d)}).`;
+}
+
+/* ======================= view: bissexto ======================= */
+function renderBissexto(){
+  const y=parseInt($('#byYear').value,10); const box=$('#byResult');
+  if(isNaN(y)||y<1){ box.hidden=true; return; }
+  const leap=isLeap(y);
+  const cur=new Date();
+  let months='';
+  for(let m=0;m<12;m++){
+    const dim=new Date(y,m+1,0).getDate();
+    months+=`<div class="month-item ${y===cur.getFullYear()&&m===cur.getMonth()?'cur':''}"><span>${cap(MON_SHORT.format(new Date(y,m,1)))}</span><span class="md">${dim} dias</span></div>`;
+  }
+  box.hidden=false;
+  box.innerHTML=`
+    <div class="center" style="margin-bottom:12px">
+      <span class="badge ${leap?'':'no'}">${leap?'✓ Ano bissexto':'✕ Não é bissexto'}</span>
+    </div>
+    <div class="mini-grid">
+      <div class="mini"><span class="k">Dias no ano</span><span class="v">${leap?366:365}</span></div>
+      <div class="mini"><span class="k">Dias em fevereiro</span><span class="v">${leap?29:28}</span></div>
+    </div>
+    <div class="month-grid">${months}</div>
+    <p class="note">Regra: bissexto é divisível por 4, exceto anos de século (divisíveis por 100) que só são bissextos se forem divisíveis por 400.</p>
+    <div class="copyline"><button class="btn ghost small" data-action="copy" data-copy="by">Copiar</button></div>`;
+  COPY.by=`O ano ${y} ${leap?'é bissexto, com 366 dias':'não é bissexto, com 365 dias'}.`;
+}
+
+/* ======================= view: dias úteis ======================= */
+function renderUteis(){
+  let a=pdate($('#wdA').value), b=pdate($('#wdB').value); const box=$('#wdResult');
+  if(!a||!b){ box.hidden=true; return; }
+  if(a>b){ const t=a; a=b; b=t; }
+  const includeEnd=$('#wdInclude').checked;
+  const counts=[0,0,0,0,0,0,0];
+  const cur=startOf(a); const last=includeEnd?startOf(b):new Date(startOf(b)-86400000);
+  let total=0;
+  while(cur<=last){ counts[cur.getDay()]++; total++; cur.setDate(cur.getDate()+1); }
+  const work=counts.slice(1,6).reduce((x,y)=>x+y,0);
+  const weekend=counts[0]+counts[6];
+  const names=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+  let bd='';
+  names.forEach((n,i)=>{ bd+=`<div class="bd"><div class="d">${n}</div><div class="n">${counts[i]}</div></div>`; });
+  box.hidden=false;
+  box.innerHTML=`
+    <div class="stat-grid">
+      <div class="stat"><div class="num">${work}</div><div class="lbl">dias úteis</div></div>
+      <div class="stat"><div class="num">${weekend}</div><div class="lbl">fins de semana</div></div>
+      <div class="stat"><div class="num">${total}</div><div class="lbl">total de dias</div></div>
+    </div>
+    <div class="breakdown">${bd}</div>
+    <p class="note">Período de <b>${fmtD(a)}</b> a <b>${fmtD(b)}</b>${includeEnd?' (incluindo a data final)':' (excluindo a data final)'}.</p>
+    <div class="copyline"><button class="btn ghost small" data-action="copy" data-copy="wd">Copiar resumo</button></div>`;
+  COPY.wd=`Entre ${fmtD(a)} e ${fmtD(b)} há ${work} dias úteis, ${weekend} dias de fim de semana e ${total} dias no total.`;
+}
+
+/* ======================= view: contagem regressiva ======================= */
+function renderContagem(){
+  const box=$('#ctResult');
+  function tick(){
+    const t=pdt($('#ctTarget').value); if(!t){ box.hidden=true; return; }
+    const now=new Date(); let diff=t-now; const past=diff<0; diff=Math.abs(diff);
+    const d=Math.floor(diff/86400000), h=Math.floor(diff%86400000/3600000), m=Math.floor(diff%3600000/60000), s=Math.floor(diff%60000/1000);
+    box.hidden=false;
+    box.innerHTML=`
+      <div class="center" style="margin-bottom:10px"><span class="badge ${past?'no':''}">${past?'Evento já passou':'Faltam'}</span></div>
+      <div class="stat-grid">
+        <div class="stat"><div class="num">${d}</div><div class="lbl">dias</div></div>
+        <div class="stat"><div class="num">${String(h).padStart(2,'0')}</div><div class="lbl">horas</div></div>
+        <div class="stat"><div class="num">${String(m).padStart(2,'0')}</div><div class="lbl">minutos</div></div>
+      </div>
+      <div class="mini-grid">
+        <div class="mini"><span class="k">Segundos restantes</span><span class="v">${String(s).padStart(2,'0')}</span></div>
+        <div class="mini"><span class="k">Alvo</span><span class="v">${fmtD(t)}</span></div>
+      </div>
+      <p class="note">${past?'Esse momento ficou para trás: o intervalo mostrado é o tempo desde a data escolhida.':'Contagem atualizada a cada segundo.'}</p>`;
+  }
+  every(tick,1000);
+}
+function setPreset(p){
+  const el=$('#ctTarget'); const now=new Date(); let t;
+  if(p==='ny') t=new Date(now.getFullYear()+1,0,1,0,0);
+  else if(p==='xmas'){ t=new Date(now.getFullYear(),11,25,0,0); if(t<now) t=new Date(now.getFullYear()+1,11,25,0,0); }
+  else if(p==='30d') t=new Date(now.getTime()+30*86400000);
+  else t=new Date(now.getTime()+86400000);
+  el.value=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}T${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`;
+  renderContagem();
+}
+
+/* ======================= view: temas ======================= */
+function renderTemas(){
+  const g=$('#themeGrid'); g.innerHTML='';
+  THEMES.forEach(t=>{
+    const b=document.createElement('button');
+    b.className='swatch'+(state.theme===t.id?' on':'');
+    b.dataset.action='theme'; b.dataset.id=t.id;
+    b.innerHTML=`<div class="prev" style="background:${t.vars['--bg']}"><span class="p" style="background:${t.vars['--primary']}"></span><span class="b" style="background:${t.vars['--surface2']}"></span></div><span class="tname">${t.name}</span>`;
+    g.appendChild(b);
+  });
+}
+
+/* ======================= view: config ======================= */
+function renderConfig(){
+  $('#cfgFmt').value=state.fmt; $('#cfgDow').value=String(state.dow);
+  const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'desconhecido';
+  const offMin=-new Date().getTimezoneOffset();
+  const sign=offMin>=0?'+':'−';
+  const ah=Math.floor(Math.abs(offMin)/60), am=Math.abs(offMin)%60;
+  const offStr=`UTC${sign}${String(ah).padStart(2,'0')}:${String(am).padStart(2,'0')}`;
+  $('#tzName').textContent=tz; $('#tzOff').textContent=offStr;
+  every(()=>{ $('#cfgClock').textContent=clockLine(new Date()); },1000);
+}
+
+/* ======================= eventos ======================= */
+window.addEventListener('hashchange', render);
+document.addEventListener('click',e=>{
+  const go=e.target.closest('[data-go]');
+  if(go){ location.hash=go.dataset.go; return; }
+  const a=e.target.closest('[data-action]'); if(!a) return;
+  const act=a.dataset.action;
+  if(act==='back') location.hash='#/';
+  else if(act==='calc-ed') renderED();
+  else if(act==='calc-id') renderIdade();
+  else if(act==='calc-aj') renderAjustar();
+  else if(act==='calc-sd') renderSemana();
+  else if(act==='calc-by') renderBissexto();
+  else if(act==='calc-wd') renderUteis();
+  else if(act==='set-sign'){ adjSign=a.dataset.val; document.querySelectorAll('#ajSeg button').forEach(b=>b.classList.toggle('on',b===a)); renderAjustar(); }
+  else if(act==='copy') copyText(a.dataset.copy);
+  else if(act==='theme'){ applyTheme(a.dataset.id); renderTemas(); toast('Tema aplicado'); }
+  else if(act==='ct-preset') setPreset(a.dataset.p);
+  else if(act==='reset-prefs'){ localStorage.removeItem('prof.prefs'); state.theme='azul'; state.fmt='ddmmyyyy'; state.dow=0; applyTheme('azul'); renderConfig(); toast('Preferências limpas'); }
+});
+document.addEventListener('input',e=>{
+  const v=e.target.closest('.view'); if(!v) return;
+  if(v.id==='view-entre-datas') renderED();
+  else if(v.id==='view-idade') renderIdade();
+  else if(v.id==='view-ajustar') renderAjustar();
+  else if(v.id==='view-semana') renderSemana();
+  else if(v.id==='view-bissexto') renderBissexto();
+  else if(v.id==='view-uteis') renderUteis();
+});
+document.addEventListener('change',e=>{
+  if(e.target.id==='edTimeToggle'){ $('#edTimeRow').hidden=!e.target.checked; renderED(); }
+  if(e.target.id==='cfgFmt'){ state.fmt=e.target.value; savePrefs(); renderED(); renderIdade(); renderAjustar(); renderSemana(); renderUteis(); }
+  if(e.target.id==='cfgDow'){ state.dow=parseInt(e.target.value,10); savePrefs(); }
+});
+
+/* ======================= init ======================= */
+(function init(){
+  applyTheme(state.theme);
+  const n=new Date();
+  $('#edA').value=toInput(new Date(n.getTime()-30*86400000));
+  $('#edB').value=toInput(n);
+  $('#idNasc').value='1995-08-15';
+  $('#idRef').value=toInput(n);
+  $('#ajBase').value=toInput(n);
+  $('#sdDate').value=toInput(n);
+  $('#byYear').value=String(n.getFullYear());
+  $('#wdA').value=toInput(new Date(n.getTime()-14*86400000));
+  $('#wdB').value=toInput(n);
+  const t=new Date(n.getFullYear()+1,0,1,0,0);
+  $('#ctTarget').value=`${t.getFullYear()}-01-01T00:00`;
+  every(()=>{ $('#hdrClock').textContent=clockLine(new Date()).slice(0,5); },1000);
+  if(!location.hash) location.hash='#/';
+  render();
+})();
+</script>
+</body>
+</html>
